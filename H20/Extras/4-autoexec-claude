@@ -20,6 +20,10 @@ RESET=$'\033[0m'
 
 MILESTONE=""
 MODEL="opus"
+MODEL_SOURCE="wrapper default"
+EFFORT=""
+EFFORT_SOURCE=""
+EFFORT_KNOWN=0
 STREAM=1
 STEP_LIMIT=0
 SKIP_HUMAN=0
@@ -34,13 +38,14 @@ ${BOLD}Purpose${RESET}
   headlessly in a loop. This uses the current user's Claude subscription login.
 
 ${BOLD}Syntax${RESET}
-  ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} [${YELLOW}--steps${RESET} ${MAGENTA}N${RESET}] [${YELLOW}--model${RESET} ${MAGENTA}sonnet|opus|<full-model>${RESET}] [${YELLOW}--skiphuman${RESET}] [${YELLOW}--no-stream${RESET}] [${YELLOW}--dry-run${RESET}]
+  ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} [${YELLOW}--steps${RESET} ${MAGENTA}N${RESET}] [${YELLOW}--model${RESET} ${MAGENTA}sonnet|opus|<full-model>${RESET}] [${YELLOW}--effort${RESET} ${MAGENTA}low|medium|high|xhigh|max${RESET}] [${YELLOW}--skiphuman${RESET}] [${YELLOW}--no-stream${RESET}] [${YELLOW}--dry-run${RESET}]
   milestone path may be passed as ${MAGENTA}./H20/01-my-feature${RESET} or ${MAGENTA}./01-my-feature${RESET}
 
 ${BOLD}Parameter defaults${RESET}
   ${YELLOW}--milestone${RESET}: required; no default
   ${YELLOW}--steps${RESET}: run all pending steps
   ${YELLOW}--model${RESET}: ${MAGENTA}opus${RESET}
+  ${YELLOW}--effort${RESET}: use Claude Code default reasoning effort; no wrapper override
   ${YELLOW}--no-stream${RESET}: omitted by default, so streaming output stays ON
   ${YELLOW}--skiphuman${RESET}: omitted by default, so human-only checks stop and hand off
   ${YELLOW}--dry-run${RESET}: omitted by default, so live execution runs
@@ -49,13 +54,14 @@ ${BOLD}Examples${RESET}
   ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET}
   ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} ${YELLOW}--steps${RESET} ${MAGENTA}2${RESET}
   ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} ${YELLOW}--model${RESET} ${MAGENTA}opus${RESET}
+  ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} ${YELLOW}--model${RESET} ${MAGENTA}opus${RESET} ${YELLOW}--effort${RESET} ${MAGENTA}high${RESET}
   ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} ${YELLOW}--skiphuman${RESET}
   ${GREEN}./H20/Extras/4-autoexec-claude${RESET} ${YELLOW}--milestone${RESET} ${MAGENTA}./H20/01-my-feature${RESET} ${YELLOW}--dry-run${RESET}
 
 ${BOLD}Behavior${RESET}
   ${GREEN}streaming output is ON by default${RESET}
   ${GREEN}permissions default to --dangerously-skip-permissions${RESET}
-  ${GREEN}--dry-run prints the live-mode milestone and selected steps without launching Claude${RESET}
+  ${GREEN}--dry-run prints the live-mode milestone, model, reasoning effort, and selected steps without launching Claude${RESET}
   ${GREEN}dirty git worktrees stop before Claude is launched${RESET}
   ${GREEN}capability requests are handled non-interactively via AUTOEXEC_MODE=1${RESET}
   ${GREEN}suspected partial runs are inspected and resumed when safe${RESET}
@@ -80,6 +86,17 @@ warn() {
 fail() {
     printf "%s%s%s\n" "$RED" "$1" "$RESET" >&2
     exit 1
+}
+
+validate_effort() {
+    [[ -z "$EFFORT" ]] && return 0
+    case "$EFFORT" in
+        low|medium|high|xhigh|max)
+            ;;
+        *)
+            fail "--effort expects one of: low, medium, high, xhigh, max"
+            ;;
+    esac
 }
 
 require_command() {
@@ -189,6 +206,36 @@ build_prompt() {
     fi
 }
 
+resolve_claude_selection() {
+    if [[ -n "$EFFORT" ]]; then
+        EFFORT_SOURCE="from --effort"
+        EFFORT_KNOWN=1
+    else
+        EFFORT="Claude Code default"
+        EFFORT_SOURCE="wrapper passes no --effort"
+        EFFORT_KNOWN=0
+    fi
+}
+
+print_selection_line() {
+    local label="$1"
+    local value="$2"
+    local source="$3"
+    local known="$4"
+    local color="$5"
+
+    if [[ "$known" -eq 1 ]]; then
+        printf "  %s: %s%s%s%s (%s)\n" "$label" "$BOLD" "$color" "$value" "$RESET" "$source"
+    else
+        printf "  %s: %s%s%s (%s)\n" "$label" "$YELLOW" "$value" "$RESET" "$source"
+    fi
+}
+
+print_claude_selection() {
+    printf "  model: %s%s%s%s (%s; passed as --model)\n" "$BOLD" "$MAGENTA" "$MODEL" "$RESET" "$MODEL_SOURCE"
+    print_selection_line "reasoning/effort" "$EFFORT" "$EFFORT_SOURCE" "$EFFORT_KNOWN" "$CYAN"
+}
+
 dry_run_preview() {
     local count=0 step done
 
@@ -196,7 +243,7 @@ dry_run_preview() {
     echo "  agent: claude"
     echo "  mode: preview only; no agent launch; no files written"
     echo "  milestone: $MILESTONE"
-    echo "  model: $MODEL"
+    print_claude_selection
     if [[ "$STEP_LIMIT" -eq 0 ]]; then
         echo "  steps: all pending steps"
     else
@@ -242,13 +289,20 @@ dry_run_preview() {
 
 run_claude_for_step() {
     local prompt="$1"
+    local -a claude_args
+    claude_args=(--model "$MODEL")
+    if [[ "$EFFORT_KNOWN" -eq 1 ]]; then
+        claude_args+=(--effort "$EFFORT")
+    fi
+    claude_args+=(--dangerously-skip-permissions --)
+
     if [[ "$STREAM" -eq 1 ]]; then
         [[ -x "$STREAM_HELPER" ]] || fail "Missing stream helper: $STREAM_HELPER"
-        if ! printf "%s" "$prompt" | "$STREAM_HELPER" --model "$MODEL" --dangerously-skip-permissions --; then
+        if ! printf "%s" "$prompt" | "$STREAM_HELPER" "${claude_args[@]}"; then
             return 1
         fi
     else
-        if ! printf "%s" "$prompt" | claude --print --output-format text --verbose --model "$MODEL" --dangerously-skip-permissions --; then
+        if ! printf "%s" "$prompt" | claude --print --output-format text --verbose "${claude_args[@]}"; then
             return 1
         fi
     fi
@@ -275,6 +329,12 @@ while [[ "$#" -gt 0 ]]; do
         --model)
             [[ "$#" -ge 2 ]] || fail "Expected a model after --model"
             MODEL="$2"
+            MODEL_SOURCE="from --model"
+            shift 2
+            ;;
+        --effort)
+            [[ "$#" -ge 2 ]] || fail "Expected an effort level after --effort"
+            EFFORT="$2"
             shift 2
             ;;
         --stream)
@@ -309,6 +369,8 @@ done
 }
 
 require_command python3
+validate_effort
+resolve_claude_selection
 
 MILESTONE="$(resolve_milestone_path "$MILESTONE")" || fail "Milestone directory not found: $MILESTONE"
 [[ -f "$EXECUTOR_PROMPT" ]] || fail "Executor prompt not found: $EXECUTOR_PROMPT"
@@ -342,8 +404,9 @@ START_TS="$(date +%s)"
 RUNS=0
 
 echo "${BOLD}${CYAN}Autoexec${RESET}"
+echo "  agent: claude"
 echo "  milestone: $MILESTONE"
-echo "  model: $MODEL"
+print_claude_selection
 if [[ "$STEP_LIMIT" -eq 0 ]]; then
     echo "  steps: all pending steps"
 else

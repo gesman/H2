@@ -183,4 +183,6 @@ Optional convenience wrappers may append literal control lines after the step pa
 - `AUTOEXEC_MODE=1` — executor capability assessment must use any already-available capabilities without pausing; if a required capability is missing or failing and no safe fallback exists, the executor should write `BLOCKED.md` and stop.
 - `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be recorded as `⚠ skipped` after the executor performs all automatable setup. Without this marker, human-only verification still pauses for user input even in autoexec mode.
 
+Wrapper dry-run and live headers should report the selected agent model and any reasoning / effort setting that the wrapper passes or intentionally leaves to the agent CLI default. This reporting does not change milestone schemas or recovery semantics.
+
 These overlays do not change the `_LOCKED.md` hard stop, done-file recovery rule, partial-run recovery assessment, blocker semantics, or milestone schemas.

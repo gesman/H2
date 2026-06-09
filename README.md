@@ -31,7 +31,7 @@ The core prompt files under `./H20/` are agent-only instruction files. User-faci
 
    `./H20/Extras/4-autoexec-codex --milestone ./H20/01-my-feature --model gpt-5.5 --reasoning xhigh --skiphuman [--steps 2]`
 
-   These are non-core convenience scripts, not part of the H20 contract. They repeatedly invoke the next pending step(s), pass `AUTOEXEC_MODE=1`, and stop on dirty git worktrees, `_LOCKED.md`, `BLOCKED.md`, missing done-file creation, unrecoverable partial state, or a human-verification handoff. Add `--skiphuman` only when you want human-only checks recorded as skipped. Add `--dry-run` to preview the resolved milestone and selected steps without launching the agent.
+   These are non-core convenience scripts, not part of the H20 contract. They repeatedly invoke the next pending step(s), pass `AUTOEXEC_MODE=1`, print the model and reasoning / effort selection before running, and stop on dirty git worktrees, `_LOCKED.md`, `BLOCKED.md`, missing done-file creation, unrecoverable partial state, or a human-verification handoff. Add `--skiphuman` only when you want human-only checks recorded as skipped. Add `--dry-run` to preview the resolved milestone, selected model / reasoning or effort settings, and selected steps without launching the agent.
 
 ## Why H20
 
@@ -280,6 +280,8 @@ Optional convenience wrappers may append literal control lines after the step pa
 - `AUTOEXEC_MODE=1` — executor capability assessment must use any already-available capabilities without pausing; if a required capability is missing or failing and no safe fallback exists, the executor should write `BLOCKED.md` and stop.
 - `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be recorded as `⚠ skipped` after the executor performs all automatable setup. Without this explicit marker, human-only verification still pauses for user input even in autoexec mode.
 
+Wrapper dry-run and live headers should report the selected agent model and any reasoning / effort setting that the wrapper passes or intentionally leaves to the agent CLI default. This reporting does not change milestone schemas or recovery semantics.
+
 These overlays do **not** change the `_LOCKED.md` hard stop, done-file recovery rule, partial-run recovery assessment, blocker semantics, or milestone schemas.
 
 ## Using H20 on a project
@@ -352,7 +354,7 @@ If the milestone contains `_LOCKED.md`, the wrapper stops before dry-run or live
 Syntax:
 
 ```bash
-./H20/Extras/4-autoexec-claude --milestone ./H20/01-my-feature [--steps N] [--model sonnet|opus|<full-model>] [--skiphuman] [--no-stream] [--dry-run]
+./H20/Extras/4-autoexec-claude --milestone ./H20/01-my-feature [--steps N] [--model sonnet|opus|<full-model>] [--effort low|medium|high|xhigh|max] [--skiphuman] [--no-stream] [--dry-run]
 ```
 
 ### 4-autoexec-codex

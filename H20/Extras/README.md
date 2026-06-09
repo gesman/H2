@@ -23,7 +23,7 @@ Notes:
   - `AUTOEXEC_MODE=1`
   - `AUTOEXEC_SKIP_HUMAN=1` when `--skiphuman` is used
 - Autoexec still honors H20 recovery semantics. `_LOCKED.md` hard-stops before dry-run or live execution. `BLOCKED.md` stops the loop. Dirty git worktrees stop before the agent is launched. Missing done-file creation after a run is treated as a handoff / stop condition. Suspected partial-run state is assessed by the executor: coherent in-scope partial output may be verified and resumed, while ambiguous or unsafe recovery writes `BLOCKED.md`.
-- Autoexec `--dry-run` prints the resolved milestone and selected pending steps without launching the agent or writing files.
+- Autoexec `--dry-run` prints the resolved milestone, selected model and reasoning / effort settings, and selected pending steps without launching the agent or writing files.
 
 `1-clarify-task-assume-defaults.md` usage:
 
@@ -70,9 +70,10 @@ Notes:
 - optional flags:
   - `--steps N`: stop after N steps
   - `--model sonnet|opus|<full-model>`: override the Claude Code model; default is `opus`
+  - `--effort low|medium|high|xhigh|max`: pass an explicit Claude Code reasoning effort for this run
   - `--skiphuman`: pass `AUTOEXEC_SKIP_HUMAN=1` so human-only checks are recorded as skipped
   - `--no-stream`: use plain Claude Code text output instead of the stream formatter
-  - `--dry-run`: print the resolved milestone and selected pending steps without launching Claude or writing files
+  - `--dry-run`: print the resolved milestone, selected model / effort settings, and selected pending steps without launching Claude or writing files
 
 `4-autoexec-codex` usage:
 
@@ -85,9 +86,10 @@ Notes:
   - `--model <model-id>`: override the Codex CLI default model for this run; the current tested explicit model is `gpt-5.5`
   - `--reasoning minimal|low|medium|high|xhigh`: override the Codex CLI default reasoning effort for this run
   - `--skiphuman`: pass `AUTOEXEC_SKIP_HUMAN=1` so human-only checks are recorded as skipped
-  - `--dry-run`: print the resolved milestone and selected pending steps without launching Codex or writing files
+  - `--dry-run`: print the resolved milestone, selected model / reasoning settings, and selected pending steps without launching Codex or writing files
 - Codex runs use `-a never`, optional `-c model_reasoning_effort=<level>`, `--sandbox danger-full-access`, `--ephemeral`, and `--skip-git-repo-check`
 - If `--model gpt-5-codex` is passed, the wrapper rewrites it to `gpt-5.5` before launching Codex because ChatGPT-backed Codex CLI rejects the older alias.
+- Dry-run and live headers color-highlight the selected model and reasoning / effort value, including whether each value came from a wrapper flag, local config, or the agent CLI default.
 
 `pullh20` usage:
 

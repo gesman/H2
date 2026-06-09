@@ -19,18 +19,29 @@ RESET=$'\033[0m'
 
 MILESTONE=""
 MODEL=""
+MODEL_ALIAS_NORMALIZED=0
 REASONING=""
 STEP_LIMIT=0
 SKIP_HUMAN=0
 DRY_RUN=0
+MODEL_DISPLAY=""
+MODEL_SOURCE=""
+MODEL_KNOWN=0
+REASONING_DISPLAY=""
+REASONING_SOURCE=""
+REASONING_KNOWN=0
 
-codex_config_value() {
+codex_config_file() {
+    printf "%s/config.toml" "${CODEX_HOME:-$HOME/.codex}"
+}
+
+codex_config_raw_value() {
     local key="$1"
-    local config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+    local config
+    config="$(codex_config_file)"
 
     if [[ ! -f "$config" ]]; then
-        printf "not set in %s" "$config"
-        return 0
+        return 1
     fi
 
     awk -v key="$key" '
@@ -56,10 +67,20 @@ codex_config_value() {
         }
         END {
             if (!found) {
-                print "not set in " FILENAME
+                exit 1
             }
         }
     ' "$config"
+}
+
+codex_config_value() {
+    local key="$1"
+    local config
+    config="$(codex_config_file)"
+
+    if ! codex_config_raw_value "$key"; then
+        printf "not set in %s" "$config"
+    fi
 }
 
 usage() {
@@ -82,8 +103,8 @@ ${BOLD}Syntax${RESET}
 ${BOLD}Parameter defaults${RESET}
   ${YELLOW}--milestone${RESET}: required; no default
   ${YELLOW}--steps${RESET}: run all pending steps
-  ${YELLOW}--model${RESET}: use your local Codex CLI default. Current CLI default value: ${MAGENTA}${current_model}${RESET}
-  ${YELLOW}--reasoning${RESET}: use your local Codex CLI default. Current CLI default value: ${MAGENTA}${current_reasoning}${RESET}
+  ${YELLOW}--model${RESET}: use Codex config / CLI default unless overridden. Current config value: ${MAGENTA}${current_model}${RESET}
+  ${YELLOW}--reasoning${RESET}: use Codex config / CLI default unless overridden. Current config value: ${MAGENTA}${current_reasoning}${RESET}
   ${YELLOW}--skiphuman${RESET}: omitted by default, so human-only checks stop and hand off
   ${YELLOW}--dry-run${RESET}: omitted by default, so live execution runs
   current tested explicit model: ${MAGENTA}gpt-5.5${RESET}
@@ -102,7 +123,7 @@ ${BOLD}Behavior${RESET}
   ${GREEN}approval prompts are disabled via -a never${RESET}
   ${GREEN}sandbox defaults to --sandbox danger-full-access${RESET}
   ${GREEN}runs are ephemeral by default${RESET}
-  ${GREEN}--dry-run prints the live-mode milestone and selected steps without launching Codex${RESET}
+  ${GREEN}--dry-run prints the live-mode milestone, model, reasoning, and selected steps without launching Codex${RESET}
   ${GREEN}dirty git worktrees stop before Codex is launched${RESET}
   ${GREEN}capability requests are handled non-interactively via AUTOEXEC_MODE=1${RESET}
   ${GREEN}suspected partial runs are inspected and resumed when safe${RESET}
@@ -134,6 +155,7 @@ normalize_model() {
         gpt-5-codex)
             warn "${BOLD}Model alias gpt-5-codex is no longer accepted by ChatGPT-backed Codex CLI${RESET}${YELLOW} — using gpt-5.5 instead${RESET}"
             MODEL="gpt-5.5"
+            MODEL_ALIAS_NORMALIZED=1
             ;;
     esac
 }
@@ -256,6 +278,60 @@ build_prompt() {
     fi
 }
 
+resolve_codex_selection() {
+    local config
+    config="$(codex_config_file)"
+
+    if [[ -n "$MODEL" ]]; then
+        MODEL_DISPLAY="$MODEL"
+        if [[ "$MODEL_ALIAS_NORMALIZED" -eq 1 ]]; then
+            MODEL_SOURCE="from --model after alias normalization"
+        else
+            MODEL_SOURCE="from --model"
+        fi
+        MODEL_KNOWN=1
+    elif MODEL_DISPLAY="$(codex_config_raw_value model)"; then
+        MODEL_SOURCE="from Codex config: $config"
+        MODEL_KNOWN=1
+    else
+        MODEL_DISPLAY="Codex CLI built-in default"
+        MODEL_SOURCE="no --model and no model in $config"
+        MODEL_KNOWN=0
+    fi
+
+    if [[ -n "$REASONING" ]]; then
+        REASONING_DISPLAY="$REASONING"
+        REASONING_SOURCE="from --reasoning"
+        REASONING_KNOWN=1
+    elif REASONING_DISPLAY="$(codex_config_raw_value model_reasoning_effort)"; then
+        REASONING_SOURCE="from Codex config: $config"
+        REASONING_KNOWN=1
+    else
+        REASONING_DISPLAY="Codex CLI built-in default"
+        REASONING_SOURCE="no --reasoning and no model_reasoning_effort in $config"
+        REASONING_KNOWN=0
+    fi
+}
+
+print_selection_line() {
+    local label="$1"
+    local value="$2"
+    local source="$3"
+    local known="$4"
+    local color="$5"
+
+    if [[ "$known" -eq 1 ]]; then
+        printf "  %s: %s%s%s%s (%s)\n" "$label" "$BOLD" "$color" "$value" "$RESET" "$source"
+    else
+        printf "  %s: %s%s%s (%s)\n" "$label" "$YELLOW" "$value" "$RESET" "$source"
+    fi
+}
+
+print_codex_selection() {
+    print_selection_line "model" "$MODEL_DISPLAY" "$MODEL_SOURCE" "$MODEL_KNOWN" "$MAGENTA"
+    print_selection_line "reasoning" "$REASONING_DISPLAY" "$REASONING_SOURCE" "$REASONING_KNOWN" "$CYAN"
+}
+
 dry_run_preview() {
     local count=0 step done
 
@@ -263,16 +339,7 @@ dry_run_preview() {
     echo "  agent: codex"
     echo "  mode: preview only; no agent launch; no files written"
     echo "  milestone: $MILESTONE"
-    if [[ -n "$MODEL" ]]; then
-        echo "  model: $MODEL"
-    else
-        echo "  model: Codex CLI default"
-    fi
-    if [[ -n "$REASONING" ]]; then
-        echo "  reasoning: $REASONING"
-    else
-        echo "  reasoning: Codex CLI default"
-    fi
+    print_codex_selection
     if [[ "$STEP_LIMIT" -eq 0 ]]; then
         echo "  steps: all pending steps"
     else
@@ -386,6 +453,7 @@ require_command python3
 
 normalize_model
 validate_reasoning
+resolve_codex_selection
 
 MILESTONE="$(resolve_milestone_path "$MILESTONE")" || fail "Milestone directory not found: $MILESTONE"
 [[ -f "$EXECUTOR_PROMPT" ]] || fail "Executor prompt not found: $EXECUTOR_PROMPT"
@@ -421,16 +489,7 @@ RUNS=0
 echo "${BOLD}${CYAN}Autoexec${RESET}"
 echo "  agent: codex"
 echo "  milestone: $MILESTONE"
-if [[ -n "$MODEL" ]]; then
-    echo "  model: $MODEL"
-else
-    echo "  model: Codex CLI default"
-fi
-if [[ -n "$REASONING" ]]; then
-    echo "  reasoning: $REASONING"
-else
-    echo "  reasoning: Codex CLI default"
-fi
+print_codex_selection
 if [[ "$STEP_LIMIT" -eq 0 ]]; then
     echo "  steps: all pending steps"
 else
