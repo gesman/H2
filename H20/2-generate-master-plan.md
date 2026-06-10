@@ -8,7 +8,8 @@ Agent-only instruction file for H20 stage 2. Use it to turn a milestone's `TASK.
 - Treat the material supplied after this file, or after an explicit operator handoff telling you to read this file from disk, as master-plan input.
 - If exactly one milestone directory is present, use it as the target milestone; after the locked-milestone check, read `<milestone>/TASK.md` and any `<milestone>/raw-prompt.txt` source-fidelity reference.
 - If exactly one `TASK.md` file is present, infer the milestone directory as that file's parent and use it.
-- If exactly one `BLOCKED.md` file is present, it must belong to the same milestone directory you resolved from the input. If the milestone is not locked, read it in addition to `TASK.md`.
+- If exactly one `BLOCKED.md` file is present and no milestone directory or `TASK.md` file is present, infer the milestone directory as the blocker file's parent, then perform the locked-milestone check before reading any other artifact.
+- If exactly one `BLOCKED.md` file is present with a milestone directory or `TASK.md` file, it must belong to the same milestone directory you resolved from the non-blocker input. If the milestone is not locked, read it in addition to `TASK.md`.
 - If both a milestone directory and a `TASK.md` file are present and they point to the same milestone, use that milestone.
 - If multiple candidate milestone directories or multiple candidate `TASK.md` files are present, STOP and ask the user which milestone is the source of truth.
 - If multiple `BLOCKED.md` files are present, or the `BLOCKED.md` points at a different milestone than the resolved one, STOP and ask the user which blocker file should be used.
@@ -39,6 +40,7 @@ Run the five phases below in order. Do not merge them.
 - Read `<milestone>/TASK.md`.
 - If `<milestone>/raw-prompt.txt` exists, read it after `TASK.md` as a source-fidelity reference. Use it only to recover exact literals for scope already present in `TASK.md`, not to add fresh scope.
 - If `BLOCKED.md` was provided, read it after `TASK.md` and treat it as authoritative execution-stage evidence about invalidated assumptions or newly-discovered constraints. It is recovery context, not new product scope by itself.
+- If `BLOCKED.md` says the earliest safe recovery point is `redo task` or `start new milestone`, STOP and report that stage 2 is too late for the required recovery.
 - Resolve the project root as the parent of the `H20/` directory that owns the milestone. If repo-local instruction files exist there (`CLAUDE.md`, `AGENTS.md`, or similarly obvious agent-instruction files under `.claude/` or `.agents/`), read them before planning and follow them. If they conflict with `TASK.md`, STOP and surface the conflict instead of guessing.
 
 **Gate on Open questions.** If `TASK.md` contains an `## Open questions` section, STOP. Print those open questions back to the user, wait for answers, then update `TASK.md` in place before planning. Never generate a master plan on top of open questions.
@@ -52,7 +54,7 @@ Run the five phases below in order. Do not merge them.
 Read:
 
 - `TASK.md` in full;
-- `raw-prompt.txt`, if present, only as a source-fidelity reference for exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, and security exclusions tied to `TASK.md` scope;
+- `raw-prompt.txt`, if present, only as a source-fidelity reference for execution-critical source literals — exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, and security exclusions — tied to `TASK.md` scope;
 - `BLOCKED.md` if provided;
 - repo-local instruction files, if present;
 - existing project documentation that bears on the task, such as `CONTEXT.md`, `CONTEXT-MAP.md`, nearby `docs/adr/` records, design docs, or specs named by `TASK.md`;
@@ -146,11 +148,11 @@ If any task requirement or success criterion cannot be planned safely from the a
 
 ## Phase 5 — Write MASTER-PLAN.md
 
-Write `<milestone>/MASTER-PLAN.md` conforming to the README `MASTER-PLAN.md schema`.
+Write `<milestone>/MASTER-PLAN.md` conforming to the `MASTER-PLAN.md` schema in `./H20/CONTRACT.md`.
 
 Rules:
 
-- Overwrite an existing `MASTER-PLAN.md` only if no completed `STEP-NN--DONE.md` files depend on it, unless the user explicitly asked for a recovery rewrite and accepted the history implications.
+- Overwrite an existing `MASTER-PLAN.md` only if the milestone contains no `STEP-NN--DONE.md` files, unless the user explicitly asked for a recovery rewrite and accepted the history implications.
 - Do not create `ROADMAP.md`.
 - Do not create `STEP-NN--*.md`.
 - Do not modify `raw-prompt.txt` unless it was malformed by the current run.

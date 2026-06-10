@@ -120,7 +120,7 @@ Examples of unacceptable assumptions:
 
 ## Phase 3 — Writing
 
-1. Pick `NN`. List `./H20/` and find existing `NN-<kebab>/` directories. Choose `max(NN) + 1`, or `01` if none exist.
+1. Pick `NN`. List `./H20/` and find existing `NN-<kebab>/` directories. Choose `max(NN) + 1`, or `01` if none exist. If `max(NN)` is `99`, STOP and report that the milestone namespace is full.
 2. Derive a kebab title from the agreed task — verbs-and-nouns, no filler.
 3. Create `./H20/NN-<kebab>/`.
 4. Write `./H20/NN-<kebab>/raw-prompt.txt`:
@@ -133,7 +133,7 @@ Examples of unacceptable assumptions:
      - the fast-path eligibility judgment;
      - the explicit assumptions you made;
      - the explicit non-goals you introduced to keep the task narrow.
-5. Write `./H20/NN-<kebab>/TASK.md` conforming to the README `TASK.md` schema:
+5. Write `./H20/NN-<kebab>/TASK.md` conforming to the `TASK.md` schema in `./H20/CONTRACT.md`:
    - `# Task: <milestone title>`.
    - `## Goal`: one short paragraph in imperative voice.
    - `## Context`: include the relevant repo/runtime context plus a sentence that this task was created by the assume-defaults fast path and list the assumptions made.

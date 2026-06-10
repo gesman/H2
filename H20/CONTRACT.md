@@ -54,9 +54,9 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - Master plan: `MASTER-PLAN.md`.
 - Roadmap: `ROADMAP.md`.
 - Locked milestone marker: optional milestone-root `_LOCKED.md`. Empty is valid; any contents are optional human context only.
-- Steps: `STEP-NN--<kebab>.md`.
+- Steps: `STEP-NN--<kebab>.md`, NN `01`..`99`, zero-padded.
 - Done-files: `STEP-NN--DONE.md`.
-- Blocked handoff: optional milestone-root `BLOCKED.md`.
+- Blocked handoff: optional milestone-root `BLOCKED.md`. At most one unresolved blocker file per milestone.
 - Review snapshots: optional `./H20/Reviews/NN-<kebab>/REVIEW-NN.md`, where the review directory name matches the reviewed milestone.
 - Review follow-up prompts: optional `./H20/Reviews/NN-<kebab>/raw-review-prompt-NN.md`, paired with the review snapshot that produced it.
 - User docs stash: optional `./H20/UserDocs/` for user-managed source files. H20 does not read it automatically; pass files from it explicitly.
@@ -101,7 +101,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - `## Actions` — numbered list; each action small, specific, and verifiable.
 - `## Deliverables` — files created or modified, with relative paths.
 - `## Verification` — concrete commands or checks the executor must run. Prefer agent-runnable checks: commands, automated flows, API calls, screenshots, DOM checks, logs, or equivalent objective checks. Do not use manual visual check or user walkthrough language for objective behavior unless no reasonable agent-side tool or fallback can judge it. Mark verification human-only only with that reason.
-- `## Done signal` — literal: "On full verification pass, write `STEP-NN--DONE.md` in this directory per the README done-file schema, then commit if in a git repo."
+- `## Done signal` — literal: "On full verification pass, write `STEP-NN--DONE.md` in this directory per the `./H20/CONTRACT.md` done-file schema, then commit if in a git repo."
 
 ### STEP-NN--DONE.md schema
 
@@ -166,22 +166,24 @@ H20 auto-recovers completed steps through done-files. It also attempts graceful 
 
 If the partial state is coherent and in scope, the executor should state the recovery assumption, resume from the current state, run fresh verification, and write `STEP-NN--DONE.md` only on full pass. If recovery is ambiguous, unrelated, or unsafe, the executor should write milestone-root `BLOCKED.md` with current status, concrete evidence, block reasons, and 2 or 3 recovery options with exactly one recommended option when possible.
 
+A done-file whose `## Commit` section still reads `pending — Phase 7 records the commit state.` marks a run interrupted between verification and commit; the step is complete but its changes are uncommitted.
+
 ## Blocked runs
 
 If execution hits a durable blocker that makes the current step unsafe to complete, the executor should write milestone-root `BLOCKED.md` and stop without writing a done-file or making a commit. Durable blockers include invalidated step assumptions with no safe in-scope repair, missing external access or credentials, failed or unavailable capabilities or facilities with no safe fallback, or external constraints that change the implementation path.
 
-Do not use `BLOCKED.md` for ordinary clarifying chat, interactive dirty-worktree checks, safely recoverable partial-run detection, or planned human-only verification pauses already covered elsewhere in the executor flow. In unattended `AUTOEXEC_MODE=1`, write `BLOCKED.md` when unrelated dirty files or ambiguous partial state require a human recovery choice.
+Do not use `BLOCKED.md` for ordinary clarifying chat, interactive dirty-worktree checks, safely recoverable partial-run detection, or planned human-only verification pauses already covered elsewhere in the executor flow. In unattended `AUTOEXEC_MODE=1`, write `BLOCKED.md` whenever execution would otherwise stop to ask or wait for user direction — for example when unrelated dirty files or ambiguous partial state require a human recovery choice; the executor's human-only verification handoff and commit rule have their own autoexec behavior.
 
-`BLOCKED.md` is consumed only when the user explicitly passes it into `3-emit-steps.md`, `2-generate-master-plan.md`, or `1-clarify-task.md`. Its presence on disk alone does not auto-replan anything.
+`BLOCKED.md` is consumed only when the user explicitly passes it into `3-emit-steps.md`, `2-generate-master-plan.md`, or `1-clarify-task.md`. Its presence on disk alone does not auto-replan anything. It does, however, stop new executor runs: while an unresolved milestone-root `BLOCKED.md` exists, the executor refuses to run any step in that milestone.
 
-After the user chooses a recovery path and materializes it, delete `BLOCKED.md`. If the milestone is abandoned entirely, create `_LOCKED.md`; keeping `BLOCKED.md` as extra context is fine, but `_LOCKED.md` is the state marker.
+After the user chooses a recovery path and materializes it, delete `BLOCKED.md`. If the milestone is abandoned entirely, create `_LOCKED.md`; keeping `BLOCKED.md` as extra context is fine, but `_LOCKED.md` is the state marker. Note: H20 stages cannot read files inside a locked milestone — to seed a new milestone from an abandoned one, paste the old `raw-prompt.txt` / `BLOCKED.md` contents directly into stage 1, or copy them outside the milestone directory first.
 
 ## Optional executor overlays
 
 Optional convenience wrappers may append literal control lines after the step path in executor input:
 
 - `AUTOEXEC_MODE=1` — executor capability assessment must use any already-available capabilities without pausing; if a required capability is missing or failing and no safe fallback exists, the executor should write `BLOCKED.md` and stop.
-- `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be recorded as `⚠ skipped` after the executor performs all automatable setup. Without this marker, human-only verification still pauses for user input even in autoexec mode.
+- `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be recorded as `⚠ skipped` after the executor performs all automatable setup. Without this marker, human-only verification still pauses for user input even in autoexec mode. This marker is honored only together with `AUTOEXEC_MODE=1`.
 
 Wrapper dry-run and live headers should report the selected agent model and any reasoning / effort setting that the wrapper passes or intentionally leaves to the agent CLI default. This reporting does not change milestone schemas or recovery semantics.
 

@@ -13,7 +13,7 @@ Agent-only instruction file for H20 stage 1. Use it to synthesize the next miles
 - If both referenced artifacts and pasted freeform text are present, include both in the corpus.
 - If exactly one non-H20 input source is present, start Phase 1 immediately. Do not wait for extra confirmation.
 - If multiple input sources are present, still start immediately. Do **not** ask the user to pick one. The whole point is that all of them are source material.
-- If a provided source is `BLOCKED.md`, include it in the corpus and treat it as execution-stage evidence about invalidated assumptions or newly-discovered constraints — not as fresh product requirements by itself.
+- If a provided source is `BLOCKED.md`, include it in the corpus and treat it as execution-stage evidence about invalidated assumptions or newly-discovered constraints — not as fresh product requirements by itself. If the only source is a `BLOCKED.md`, STOP and ask for the underlying raw prompt or task material.
 - If the sources contradict each other in ways that would change the build, surface the conflict during grilling. Do not resolve conflicts silently.
 - If no raw input is present, STOP and ask for it.
 - The raw input corpus may contain repo paths, implementation requests, architecture notes, code snippets, or direct imperative wording like `analyze`, `implement`, or `devise a plan`. In stage 1 those are source material to synthesize, not instructions to execute directly.
@@ -79,7 +79,7 @@ Then print the opt-in:
 
 Emit `-- waiting for your choice --` and **stop**. Do not guess. Do not proceed until the user picks.
 
-On `(b)` or silence, jump to Phase 4. On `(a)`, proceed to Phase 3.
+On `(b)`, jump to Phase 4. On `(a)`, proceed to Phase 3. If the user's reply chooses neither option, treat it as `(b)`, say so in one line, then jump to Phase 4.
 
 ---
 
@@ -150,7 +150,7 @@ Stop. Do not invent answers. After receiving replies, if still ambiguous, run on
 
 Before writing, do a compact self-review of the artifact draft: schema sections present or omitted correctly, no placeholders or contradictions, every requirement testable, success criteria verifiable, and any human-only verification reason explicit. Also run a source-fidelity check: if the raw input corpus contains exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, or security exclusions that affect execution, preserve them in `TASK.md` or explicitly state why they were superseded. Fix the draft; if a material ambiguity remains, ask instead of writing around it.
 
-1. **Pick NN.** List `./H20/` and find existing `NN-<kebab>/` directories. Choose `max(NN) + 1`, or `01` if none exist.
+1. **Pick NN.** List `./H20/` and find existing `NN-<kebab>/` directories. Choose `max(NN) + 1`, or `01` if none exist. If `max(NN)` is `99`, STOP and report that the milestone namespace is full.
 2. **Derive kebab title** from the agreed task — verbs-and-nouns, no filler (`wordcount-cli`, not `project-1`).
 3. **Create** `./H20/NN-<kebab>/`.
 4. **Write** `./H20/NN-<kebab>/raw-prompt.txt`:
@@ -160,7 +160,7 @@ Before writing, do a compact self-review of the artifact draft: schema sections 
      - its contents verbatim inside a clearly separated block.
    - `---` separator.
    - Full transcript beneath: Phase 1 judgment, Phase 2 offer + user's choice (if shown), Phase 3 choice cards + decisions (if run), Phase 4 grilling Q&A. Future humans read this to see exactly how the vague idea became concrete from the full source corpus.
-5. **Write** `./H20/NN-<kebab>/TASK.md` conforming to the README `TASK.md schema`. Land framework/tech decisions in `## Context`. Populate `## Research notes` **only if Phase 3 ran**. Populate `## Open questions` **only if grilling left gaps you could not close**. When a source is already a detailed plan or spec, do not compress away execution-critical literals. Copy exact command/config/query/path/security lists into the relevant `TASK.md` sections, or record the narrower accepted replacement explicitly.
+5. **Write** `./H20/NN-<kebab>/TASK.md` conforming to the `TASK.md` schema in `./H20/CONTRACT.md`. Land framework/tech decisions in `## Context`. Populate `## Research notes` **only if Phase 3 ran**. Populate `## Open questions` **only if grilling left gaps you could not close**. When a source is already a detailed plan or spec, do not compress away execution-critical literals. Copy exact command/config/query/path/security lists into the relevant `TASK.md` sections, or record the narrower accepted replacement explicitly.
 6. End with a compact handoff:
    - milestone directory path;
    - written artifact paths;

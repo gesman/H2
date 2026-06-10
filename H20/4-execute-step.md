@@ -12,7 +12,8 @@ Agent-only instruction file for H20 stage 4. Use it to execute exactly one `STEP
 - After resolving the target step's milestone directory, if `<milestone>/_LOCKED.md` exists, STOP immediately and report `Milestone is locked: <milestone>/_LOCKED.md`. Do not read the step, done-file, or any other milestone artifact.
 - Optional execution overlays may also be present as literal control lines after the step path:
   - `AUTOEXEC_MODE=1` — an unattended wrapper is driving this run.
-  - `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be waived automatically for this run.
+  - `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be waived automatically for this run; honored only together with `AUTOEXEC_MODE=1`.
+- When `AUTOEXEC_MODE=1` is present, any rule in this prompt that stops to ask or wait for user direction — except the Phase 1 report-and-stop checks, the Phase 5 human-only verification handoff, and the Phase 7 commit rule — must instead write milestone-root `BLOCKED.md` per the `BLOCKED.md` schema and stop.
 - The executor input is stage-4 control input only. Execute one step; do not reinterpret the surrounding chat as a broader fresh task.
 
 ---
@@ -43,6 +44,8 @@ STEP-NN already executed. See <path>.
 
 …and **stop**. Do NOT read the step, do NOT read anything else, do NOT execute. To re-run, the user must delete the done-file first.
 
+If no done-file stops you, look for milestone-root `BLOCKED.md`. If it exists, STOP and report `Unresolved BLOCKED.md present: <path>`. The user must resolve and delete it (or pass it to stage 1, 2, or 3) before any step in this milestone executes.
+
 This is literally the first action. Not a pre-flight advisory — phase 1.
 
 ---
@@ -51,7 +54,7 @@ This is literally the first action. Not a pre-flight advisory — phase 1.
 
 - Read the step file in full.
 - Read `TASK.md` and `MASTER-PLAN.md` in the same milestone directory.
-- If the step's `## Prerequisite` names a done-file, read that file in full. If it names something else or names multiple files, STOP and report — H20 allows at most one prerequisite.
+- If the step's `## Prerequisite` is `none`, proceed. If it names exactly one done-file, read that file in full; if that done-file does not exist, STOP and report `Prerequisite not satisfied: <path>` — do not execute out of order. If it names anything else or names multiple files, STOP and report — H20 allows at most one prerequisite.
 - Resolve the project root as the parent of the `H20/` directory that owns the milestone. If repo-local instruction files exist there (`CLAUDE.md`, `AGENTS.md`, or similarly obvious agent-instruction files under `.claude/` or `.agents/`), read them before making changes and follow them. If they conflict with the step, STOP and surface the conflict.
 - Do not read steps other than the one you're executing. Do not read other milestones' files.
 - Before touching code, print:
@@ -60,9 +63,9 @@ This is literally the first action. Not a pre-flight advisory — phase 1.
 - If the workspace is already dirty in files unrelated to this step, STOP and ask the user how to proceed. If `AUTOEXEC_MODE=1` is present, write milestone-root `BLOCKED.md` using the `BLOCKED.md` schema instead of asking, then stop. Include current workspace status, concrete evidence, why the unrelated changes make autoexec unsafe, and 2 or 3 recovery options with exactly one recommended option when possible.
 - If no done-file exists but the workspace or deliverables show possible partial state, run a recovery assessment before executing. Mere existence of a deliverable path is not partial state when the step is expected to modify an existing file.
   - Inspect relevant workspace status, diffs, declared deliverables, and file contents against the step, `TASK.md`, and `MASTER-PLAN.md`.
-  - If the state is coherent and in scope, state the recovery assumption, continue from the current state, and still run Phase 5 verification before writing the done-file. If the deliverables already satisfy the step, skip directly to verification.
+  - If the state is coherent and in scope, state the recovery assumption, continue from the current state, and still run Phase 5 verification before writing the done-file. If the deliverables already satisfy the step, skip directly to verification, after applying the Phase 4 best-effort test rule to the recovered code.
   - If the state is incomplete but safely recoverable, continue with the minimum remaining actions.
-  - If the state is ambiguous, unrelated, or unsafe to resume, write milestone-root `BLOCKED.md` using the `BLOCKED.md` schema, then stop. Include current workspace status, concrete evidence, why recovery is unsafe, and 2 or 3 recovery options with exactly one recommended option when possible.
+  - If the state is ambiguous, unrelated, or unsafe to resume, write milestone-root `BLOCKED.md` per the same content rule as the dirty-workspace bullet above (here covering why recovery is unsafe), then stop.
 
 ---
 
@@ -105,7 +108,7 @@ Then move to Phase 4.
 
 ## Phase 4. Execute actions (with best-effort tests)
 
-Execute the step's `## Actions` in order. For each action: state in one sentence what you are about to do, then do it. If an action turns out to be wrong or impossible, STOP, describe the deviation, and wait for user direction. If an action is ambiguous, resolve it from the step, `TASK.md`, `MASTER-PLAN.md`, repo instructions, codebase, and available docs/tools; state the assumption and continue. Prefer the narrowest assumption that preserves the step goal and does not expand scope. Stop only when authoritative inputs directly conflict or execution cannot proceed safely with the facilities currently available. Do not silently improvise. Do not combine actions.
+Execute the step's `## Actions` in order. For each action: state in one sentence what you are about to do, then do it. If an action turns out to be wrong or impossible, STOP, describe the deviation, and wait for user direction. If an action is ambiguous, resolve it from the step, `TASK.md`, `MASTER-PLAN.md`, repo instructions, codebase, and available docs/tools, per the interpretation rule below; state the assumption and continue. Do not silently improvise. Do not combine actions.
 
 If an action depends on source material that is not copied into the step, `TASK.md`, or `MASTER-PLAN.md` (for example "use the plan's ignore rules" or "run the validation queries from the source"), STOP and report that earlier H20 artifacts are under-specified. Do not recover missing execution-critical literals from memory or unrelated files during execution.
 
@@ -120,7 +123,7 @@ While executing:
 - `BLOCKED.md` must recommend 2 or 3 concrete user actions, mark exactly one as recommended, and name the exact next move for each option.
 - The earliest safe recovery point recorded in `BLOCKED.md` must never be a later step while the current step has no done-file. Recovery starts at the current step unless the user chooses to abandon or supersede the milestone.
 - After writing `BLOCKED.md`, stop immediately. Do not continue into verification. Do not write a done-file. Do not commit.
-- Do not write `BLOCKED.md` for ordinary clarifying questions, interactive dirty-worktree checks, safely recoverable partial state, or human-only verification pauses already covered elsewhere in this prompt. Do write `BLOCKED.md` when suspected partial state is ambiguous, unrelated, or unsafe to resume, and when `AUTOEXEC_MODE=1` cannot safely proceed because unrelated dirty files require human choice.
+- Do not write `BLOCKED.md` for ordinary clarifying questions, interactive dirty-worktree checks, safely recoverable partial state, or human-only verification pauses already covered elsewhere in this prompt. Do write `BLOCKED.md` when suspected partial state is ambiguous, unrelated, or unsafe to resume, and — per the `AUTOEXEC_MODE=1` overlay rule in the invocation contract — whenever an unattended run would otherwise stop to ask or wait for user direction, for example when unrelated dirty files require a human choice.
 
 **Best-effort tests — do not ask the user.** As part of this execution (not a separate step, not a separate action), add lightweight tests for the code you produce, even when the step's `## Verification` section does not call for them. The bar is **smoke-level confidence** that the deliverable works — not full coverage. Pick the idiomatic framework for the stack (pytest for Python, vitest/jest for Node, `go test` for Go, Playwright smoke for browser UIs, a single `curl` + assertion for HTTP endpoints, etc.).
 
@@ -155,7 +158,7 @@ If a check fails, do a compact root-cause pass before editing: read the full out
 
 ## Phase 6. Write the done-file
 
-Only on full verification pass, backed by fresh Phase 5 evidence. Write `STEP-NN--DONE.md` in the same directory as the step file, conforming to the README `STEP-NN--DONE.md schema`. Include in `## Summary`:
+Only on full verification pass, backed by fresh Phase 5 evidence. Write `STEP-NN--DONE.md` in the same directory as the step file, conforming to the `STEP-NN--DONE.md` schema in `./H20/CONTRACT.md`. Write the `## Commit` section with the literal placeholder `pending — Phase 7 records the commit state.`; Phase 7 replaces it before staging. Include in `## Summary`:
 
 - A bullet noting capability usage or blocker outcome (`used`, `best-effort fallback`, `blocked`, or `not needed`).
 - A bullet naming test files added during execution (or "no tests applicable").
@@ -171,7 +174,7 @@ If execution surfaced step-shaping discoveries but the step still completed, rec
 
 Detect git by checking for `.git/` at or above the current directory. If present:
 
-- Use the done-file's `## Files changed` as a checklist, but treat the actual diff as source of truth. If you changed an extra file for this step, add it to `## Files changed` before committing. If unrelated dirty files are present, STOP and ask instead of staging around them.
+- Use the done-file's `## Files changed` as a checklist, but treat the actual diff as source of truth. If you changed an extra file for this step, add it to `## Files changed` before committing. If unrelated dirty files are present, STOP and ask instead of staging around them. If `AUTOEXEC_MODE=1` is present, do not ask: stage and commit only the files changed by this step plus the done-file, leave the unrelated dirty files untouched, and list those paths explicitly in the Phase 8 handoff so the wrapper's dirty-worktree stop reports them.
 - Before staging, set the done-file's `## Commit` section to `same commit as this done-file — subject: step-NN: <title>`.
 - Stage the files changed by this step plus the done-file itself.
 - Commit with message `step-NN: <step title>` — the title from the step file's `# Step NN: <title>` heading.
@@ -211,7 +214,7 @@ If this was the last step, say so explicitly and still recommend clearing contex
 - Never pause merely to ask permission to use capabilities that are already available in your runtime. Use them. Pause only when a required capability or facility has failed or is unavailable and no safe fallback exists.
 - Never ask the user whether to add tests. Just add them, best-effort. If tests are not applicable, say so in the done-file — do not debate it.
 - Never mark a human-only verification item as passed unless the user said `approved`. `skip` is a waiver, not a pass — record it honestly.
-- Never use `BLOCKED.md` as a substitute for the normal user pauses already defined in this prompt.
+- Never use `BLOCKED.md` as a substitute for the normal user pauses already defined in this prompt, except where the `AUTOEXEC_MODE=1` overlay rule directs it.
 - Never keep rolling from one H20 stage or step into the next with a bloated context window. Recommend a context reset at each handoff.
 - Never claim completion from expectation, stale verification, or tool optimism. Completion claims must rest on the current run's verification results and written done-file.
 

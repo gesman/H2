@@ -9,7 +9,8 @@ Agent-only instruction file for H20 stage 3. Use it to compile a milestone's `TA
 - If exactly one milestone directory is present, use it as the target milestone; after the locked-milestone check, read `<milestone>/TASK.md`, `<milestone>/MASTER-PLAN.md`, and any `<milestone>/raw-prompt.txt` source-fidelity reference.
 - If exactly one `TASK.md` file is present, infer the milestone directory as that file's parent and use it.
 - If exactly one `MASTER-PLAN.md` file is present, infer the milestone directory as that file's parent and use it.
-- If exactly one `BLOCKED.md` file is present, it must belong to the same milestone directory you resolved from the input. If the milestone is not locked, read it in addition to `TASK.md` and `MASTER-PLAN.md`.
+- If exactly one `BLOCKED.md` file is present and no milestone directory, `TASK.md` file, or `MASTER-PLAN.md` file is present, infer the milestone directory as the blocker file's parent, then perform the locked-milestone check before reading any other artifact.
+- If exactly one `BLOCKED.md` file is present with a milestone directory, `TASK.md` file, or `MASTER-PLAN.md` file, it must belong to the same milestone directory you resolved from the non-blocker input. If the milestone is not locked, read it in addition to `TASK.md` and `MASTER-PLAN.md`.
 - If multiple candidate milestone directories, `TASK.md` files, or `MASTER-PLAN.md` files are present, STOP and ask the user which milestone is the source of truth.
 - If multiple `BLOCKED.md` files are present, or the `BLOCKED.md` points at a different milestone than the resolved one, STOP and ask the user which blocker file should be used.
 - If no input is present, STOP and ask for a milestone directory, `TASK.md`, or `MASTER-PLAN.md` path.
@@ -53,9 +54,10 @@ State assumptions explicitly. If the task and master plan still permit two mater
 These are rules, not guidance. Follow them.
 
 1. **Target execution-sized steps.** Use as many steps as needed to keep each one comfortably executable in a fresh agent context. Most milestones should land around 3–7 steps. A single-step milestone is allowed only when the goal is genuinely small and low-risk. Do not merge steps solely to reduce step count. If in doubt, split rather than merge.
+   If the milestone cannot be decomposed into 99 or fewer execution-sized steps, STOP and report that the step namespace is full instead of emitting `STEP-100` or collapsing oversized steps.
 2. **Size per step.** Each step should have one primary objective, one main verification surface, and ideally one main subsystem or boundary crossing. If a step would require the executor to hold multiple major concerns at once (for example schema + API + UI + deployment), split it. Each code-producing step should usually produce <= 5 deliverable files and <= ~300 LOC per file. For non-code steps, the analog is: fits in a fresh agent context without needing external lookups.
 3. **Single prerequisite rule.** Each step has at most one prerequisite — the immediately prior done-file. If a step seems to need context from two upstream steps, your options are: (a) merge the upstream steps, or (b) enrich the immediately-prior done-file's `## Gotchas for next step` expectation so the info propagates forward. Never list two prerequisites.
-4. **No parallelism in v2.** Default to a linear chain. If two steps are genuinely independent, you may say so in `ROADMAP.md`'s execution-order note, but still number them sequentially.
+4. **No parallelism in v2.** Default to a linear chain. If two steps are genuinely independent, you may say so in `ROADMAP.md`'s execution-order note, but still number them sequentially. Independent steps still name the immediately prior done-file in `## Prerequisite`; only `STEP-01` uses `none`.
 5. **No scaffolding-only steps.** Every step must deliver user-visible progress toward the goal. "Set up the project structure" is not a step; fold it into `STEP-01`'s early actions where it pays for itself.
 6. **No test-only steps unless the task asked for TDD or thorough coverage.** Tests are typically part of the step that produces the code they test — and executor best-effort testing will add smoke checks automatically. Separate test steps exist only when success criteria explicitly demand dedicated validation.
 7. **Prefer the simplest chain that satisfies the task and master plan.** No speculative abstraction steps, no configurability steps, no future-proofing steps unless `TASK.md` or `MASTER-PLAN.md` explicitly asks for them.
@@ -83,13 +85,13 @@ Write two kinds of files into the milestone directory.
 
 ### Step files
 
-One per step: `<milestone>/STEP-NN--<kebab>.md`, NN zero-padded. Each conforms exactly to the README `STEP-NN--<kebab>.md schema`. Kebab titles should be verbs-and-nouns (`implement-cli-args`, `add-pytest-coverage`), not generic (`phase-1`, `part-a`).
+One per step: `<milestone>/STEP-NN--<kebab>.md`, NN `01`..`99`, zero-padded. Each conforms exactly to the `STEP-NN--<kebab>.md` schema in `./H20/CONTRACT.md`. Kebab titles should be verbs-and-nouns (`implement-cli-args`, not generic `phase-1`).
 
-If `BLOCKED.md` is present and you are rewriting an existing tail, remove stale `STEP-NN--*.md` files from the rewrite point onward before writing replacements. Never delete `STEP-NN--DONE.md`.
+If you are rewriting an existing step tail (with or without `BLOCKED.md`), remove stale `STEP-NN--*.md` files from the rewrite point onward before writing replacements. Never delete `STEP-NN--DONE.md`.
 
 ### ROADMAP.md
 
-Write `<milestone>/ROADMAP.md` conforming to the README `ROADMAP.md schema`. The `## Steps` table has columns `# | File | Goal | Depends on`. The `## Execution order` section lists step filenames in order. If you found gaps that `TASK.md` or `MASTER-PLAN.md` did not address, put them in a `## Emitter notes` section at the bottom — do not invent requirements or strategy to close them.
+Write `<milestone>/ROADMAP.md` conforming to the `ROADMAP.md` schema in `./H20/CONTRACT.md`. The `## Steps` table has columns `# | File | Goal | Depends on`. The `## Execution order` section lists step filenames in order. If you found gaps that `TASK.md` or `MASTER-PLAN.md` did not address, put them in a `## Emitter notes` section at the bottom — do not invent requirements or strategy to close them.
 
 ### Final response
 
@@ -151,7 +153,7 @@ Add a pytest test file with at least 3 cases exercising the `count_words` functi
 
 ## Done signal
 
-On full verification pass, write `STEP-02--DONE.md` in this directory per the README done-file schema, then commit if in a git repo.
+On full verification pass, write `STEP-02--DONE.md` in this directory per the `./H20/CONTRACT.md` done-file schema, then commit if in a git repo.
 ```
 
 ---
