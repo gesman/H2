@@ -72,6 +72,7 @@ Current helpers:
 - `4-autoexec-codex` — Codex CLI wrapper that loops over pending steps.
 - `5-review.md` — independent review helper that writes immutable review artifacts under `./H20/Reviews/`.
 - `pullh20` — payload sync helper for copied H20 directories.
+- `helpers/` — support scripts used by the autoexec wrappers (`claude-stream` stream wrapper and `stream-formatter.py`).
 
 Autoexec wrappers may append these executor overlay lines:
 
@@ -86,7 +87,7 @@ Useful checks after prompt or doc edits:
 
 ```bash
 rg -n "## Schemas|Contract:|AUTOEXEC_MODE|AUTOEXEC_SKIP_HUMAN" README.md H20/CONTRACT.md H20/*.md H20/Extras/*.md
-git diff -- README.md H20/CONTRACT.md H20/*.md H20/Extras/*.md H20/RawPrompts/0_placeholder-for-raw-user-prompts.txt
+git diff -- README.md H20/CONTRACT.md H20/*.md H20/Extras/*.md H20/UserDocs/0_placeholder-for-user-docs.txt
 bash -n H20/Extras/3a-env-checker H20/Extras/4-autoexec-claude H20/Extras/4-autoexec-codex H20/Extras/pullh20 H20/Extras/helpers/claude-stream
 python3 -m py_compile H20/Extras/helpers/stream-formatter.py
 ```

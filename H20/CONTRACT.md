@@ -57,7 +57,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - Steps: `STEP-NN--<kebab>.md`, NN `01`..`99`, zero-padded.
 - Done-files: `STEP-NN--DONE.md`.
 - Blocked handoff: optional milestone-root `BLOCKED.md`. At most one unresolved blocker file per milestone.
-- Review snapshots: optional `./H20/Reviews/NN-<kebab>/REVIEW-NN.md`, where the review directory name matches the reviewed milestone.
+- Review snapshots: optional `./H20/Reviews/NN-<kebab>/REVIEW-NN.md`, where the review directory name matches the reviewed milestone and the review file number is local to that review directory.
 - Review follow-up prompts: optional `./H20/Reviews/NN-<kebab>/raw-review-prompt-NN.md`, paired with the review snapshot that produced it.
 - User docs stash: optional `./H20/UserDocs/` for user-managed source files. H20 does not read it automatically; pass files from it explicitly.
 

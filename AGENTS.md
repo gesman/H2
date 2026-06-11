@@ -27,7 +27,7 @@ Keep markdown instructional, direct, and schema-stable. Preserve documented file
 
 ## Testing Guidelines
 
-No formal test suite exists. Validate changes with the narrowest relevant command plus at least one realistic smoke test for helper scripts. For sync behavior, use temporary directories with a fake `.git` directory and verify preserved paths such as `UserDocs/`, `Reviews/`, `RawPrompts/`, and `NN-*` milestones.
+No formal test suite exists. Validate changes with the narrowest relevant command plus at least one realistic smoke test for helper scripts. For sync behavior, use temporary directories with a fake `.git` directory and verify preserved paths such as `UserDocs/`, `Reviews/`, legacy `RawPrompts/`, and `NN-*` milestones.
 
 ## Commit & Pull Request Guidelines
 

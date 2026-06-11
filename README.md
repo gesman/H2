@@ -390,7 +390,7 @@ The generated `raw-review-prompt-NN.md` is intentionally narrower than the full 
 
 ### pullh20
 
-Purpose: update a project's copied `./H20/` payload from this source repo while preserving local milestone directories, `UserDocs/`, and `Reviews/`.
+Purpose: update a project's copied `./H20/` payload from this source repo while preserving local milestone directories, `UserDocs/`, `Reviews/`, and a legacy `RawPrompts/` directory when present.
 
 Syntax:
 

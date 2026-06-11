@@ -10,6 +10,7 @@ Current extras:
 - `4-autoexec-codex` — Codex CLI wrapper that executes the next pending step(s) for a milestone in a loop using the current user's Codex login.
 - `5-review.md` — review-stage prompt that writes immutable review snapshots and follow-up raw prompts under `./H20/Reviews/<milestone>/`.
 - `pullh20` — sync helper for updating a copied `./H20/` payload from a source H20 directory while preserving local project artifacts.
+- `helpers/` — support scripts used by the autoexec wrappers: `claude-stream` (stream wrapper invoked by `4-autoexec-claude`) and `stream-formatter.py` (formats Claude Code stream-json output). Not invoked directly.
 
 Notes:
 
@@ -97,6 +98,6 @@ Notes:
 - no args: syncs from `PULLH20_SOURCE_DIR` if set, otherwise from `$HOME/PROJECTS/H20/H20` when present, otherwise from the H20 directory that contains this helper
 - `pullh20 <source-dir>`: syncs from an explicit source payload directory
 - preserves local milestone directories matching `NN-<kebab>/`
-- preserves local `UserDocs/`, `Reviews/`, and `RawPrompts/` directories when present
+- preserves local `UserDocs/`, `Reviews/`, and legacy `RawPrompts/` directories when present
 - does not copy `Extras/pullh20` into target projects, and removes prior copied instances
 - requires `rsync`
