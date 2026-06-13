@@ -31,14 +31,14 @@ The core prompt files under `./H20/` are agent-only instruction files. User-faci
 
    `./H20/Extras/4-autoexec-codex --milestone ./H20/01-my-feature --model gpt-5.5 --reasoning xhigh --skiphuman [--steps 2]`
 
-   These are non-core convenience scripts, not part of the H20 contract. They repeatedly invoke the next pending step(s), pass `AUTOEXEC_MODE=1`, print the model and reasoning / effort selection before running, and stop on dirty git worktrees, `_LOCKED.md`, `BLOCKED.md`, missing done-file creation, unrecoverable partial state, or a human-verification handoff. Add `--skiphuman` only when you want human-only checks recorded as skipped. Add `--dry-run` to preview the resolved milestone, selected model / reasoning or effort settings, and selected steps without launching the agent.
+   These are non-core convenience scripts, not part of the H20 contract. They repeatedly invoke the next pending step(s), pass `AUTOEXEC_MODE=1`, print the model and reasoning / effort selection before running, and stop on dirty git worktrees, `_LOCKED.md`, `BLOCKED.md`, missing done-file creation, unrecoverable partial state, or a human-verification handoff. When no pending steps remain, they print a quality note and the recommended `5-review` invocation because done-files are completion state, not independent review clearance. Add `--skiphuman` only when you want human-only checks recorded as skipped. Add `--dry-run` to preview the resolved milestone, selected model / reasoning or effort settings, and selected steps without launching the agent.
 
 ## Why H20
 
 - **Context rot is the silent killer of complex projects, and H20 is built around defeating it.** Big goals die when one bloated session has to hold the whole product in its head. H20 shards work into milestones, then into execution steps, and demands a fresh context window at every stage boundary. Each step carries forward only the immediately prior done-file — a hand-written summary, not a conversation replay.
 - **The what and the how are now separate artifacts.** `TASK.md` captures the cleaned, agreed "what". `MASTER-PLAN.md` captures the reviewed per-milestone "how" before any `STEP-NN` files exist. Larger work gets an explicit strategy checkpoint instead of jumping straight from a task brief into many executable files.
 - **Pick the right agent for the right step.** The core prompts use no agent-specific syntax, so a single milestone can flow across tools: scaffold the backend in Codex, design the UI in Claude Code, hand a tricky migration to Aider, verify in Cursor. Every handoff is just "paste the executor prompt into a different agent and name the next step file."
-- **The harness stays lean.** The completion state machine is still file existence: a step is done iff `STEP-NN--DONE.md` exists. `_LOCKED.md` is a separate hard-stop state marker, not completion. If H20 ever stops being useful to you, `rm -rf H20/` deletes it without trace. Nothing about your project depends on it.
+- **The harness stays lean, but completion is not a quality certificate.** The state machine is still file existence: a step is done iff `STEP-NN--DONE.md` exists. For review-remediation work, H20 now adds explicit closure ledgers and closure evidence so "done" has auditable proof instead of relying on executor summaries. `_LOCKED.md` is a separate hard-stop state marker, not completion. If H20 ever stops being useful to you, `rm -rf H20/` deletes it without trace. Nothing about your project depends on it.
 
 ## Design axioms
 
@@ -94,8 +94,9 @@ raw prompt (verbal, pasted, or referenced source material)
     │
     │   LLM checks STEP-NN--DONE.md; if exists, stops.
     │   Otherwise loads context, executes the step's actions,
-    │   uses available tools proactively, adds best-effort tests,
-    │   verifies, writes STEP-NN--DONE.md, and commits
+    │   uses available tools proactively, adds risk-matched tests
+    │   and closure evidence, verifies, writes STEP-NN--DONE.md,
+    │   and commits
     │   if in a git repo.
     │
     ▼   next step reads only the immediately prior done-file
@@ -170,6 +171,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - `## Requirements` — numbered list. Each item is one testable requirement. Preserve execution-critical source literals such as exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, and security exclusions, or state the accepted supersession explicitly.
 - `## Non-goals` — explicit scope exclusions.
 - `## Success criteria` — bulleted, verifiable (command, test, observable behavior, API response, screenshot/DOM check, or equivalent).
+- `## Finding closure ledger` (optional normally; required for review-remediation tasks) — stable IDs for every carried finding or concern from a source review/report, including source path/number, severity when known, included/excluded status, required proof type, and any explicit exclusion reason.
 - `## Research notes` (optional) — only present if the clarify-task research phase ran. Briefly records each decision axis researched, options considered, and the choice made.
 - `## Open questions` (optional) — only present if `1-clarify-task.md` could not get answers despite grilling. Omit entirely when empty.
 
@@ -181,6 +183,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - `## Step outline` — ordered list of expected execution steps at the outcome level. These are not yet `STEP-NN` files, but they should be specific enough for `3-emit-steps.md` to compile mechanically.
 - `## Requirement coverage` — table with columns: `Requirement | Covered by | Notes`.
 - `## Success coverage` — table with columns: `Success criterion | Verification approach | Notes`.
+- `## Finding closure plan` (required when `TASK.md` has a finding closure ledger) — table with columns: `Finding ID | Step(s) | Proof required | Notes`. Critical/major findings should normally require a red-to-green or real-path regression test; any lower proof level must be justified.
 - `## Risks and mitigations` — concrete implementation risks, assumptions, and how steps should reduce or verify them.
 - `## Out of scope` — boundaries inherited from `TASK.md` plus any planning-specific exclusions.
 - `## Planner notes` (optional) — unresolved planning gaps that do not invalidate the task but should be visible before step emission.
@@ -197,6 +200,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - `# Step NN: <title>`
 - `## Prerequisite` — either `none` or a single line naming the immediately prior done-file, e.g. `./H20/01-my-feature/STEP-01--DONE.md`. H20 enforces **at most one prerequisite per step**.
 - `## Goal` — one paragraph; what this execution step achieves end-to-end.
+- `## Closure targets` (required when this step closes items from a finding closure ledger; otherwise optional) — finding IDs or requirement IDs this step claims to close, with the required proof for each.
 - `## Actions` — numbered list; each action small, specific, and verifiable.
 - `## Deliverables` — files created or modified, with relative paths.
 - `## Verification` — concrete commands or checks the executor must run. Prefer agent-runnable checks: commands, automated flows, API calls, screenshots, DOM checks, logs, or equivalent objective checks. Do not use manual visual check or user walkthrough language for objective behavior unless no reasonable agent-side tool or fallback can judge it. Mark verification human-only only with that reason.
@@ -208,6 +212,7 @@ Milestones start at `01`, two-digit zero-padded, kebab-case title. Steps and the
 - `## Summary` — 3–6 bullets: what was built, key decisions, capability-use outcome (`used`, `best-effort fallback`, `blocked`, or `not needed`), tests added or not applicable, and human-verification outcome when applicable.
 - `## Files changed` — bullet list of paths (including any executor-added test files).
 - `## Verification results` — one line per verification check: `✅`, `❌`, or `⚠ skipped`, plus the command/check.
+- `## Closure evidence` (required when the step had closure targets) — one entry per closure target naming the finding/requirement ID, the code path changed, the test or check that proves closure, whether the test exercised the real path or used mocks/stubs, and whether red-before-green was observed or why it was not applicable.
 - `## Gotchas for next step` — anything the next step needs to know: APIs added, signatures differing from step assumptions, env vars required, known limitations, test-file locations and fixtures. Write full sentences so a fresh-context agent can absorb it without reading upstream code.
 - `## Commit` — if in a git repo, record `same commit as this done-file — subject: step-NN: <title>`; otherwise `not a git repo — no commit`. The executor's final handoff should print the actual SHA separately because a tracked file cannot contain its own final commit ID without changing that ID.
 
@@ -230,7 +235,7 @@ Done-files may define review scope, but they are not correctness evidence. Revie
 
 - `# Review NN: <reviewed milestone title>`
 - `## Reviewed scope` — the reviewed milestone path, whether the run covered the whole milestone or a specific completed step, and any explicit exclusions.
-- `## Review basis` — review run date, reviewer / agent label if known, done-files used to derive scope, and files actually inspected.
+- `## Review basis` — review run date, reviewer / agent label if known, done-files used to derive scope, closure evidence audited if present, git/file-scope audit if run, and files actually inspected.
 - `## Seeded concerns` (optional) — concerns injected by the user as pasted text and/or referenced files. Each entry records the original concern, its source, the outcome (`confirmed`, `disproved`, `not applicable`, or `inconclusive`), and one-sentence reasoning.
 - `## Independent findings` — numbered list, ordered by severity. Each finding includes: severity, issue, evidence, affected files or interfaces, and recommended disposition (`carry forward`, `defer`, `cross-cutting`, or `acceptable tradeoff pending user confirmation`).
 - `## Deferred or acceptable tradeoffs` (optional) — items the reviewer believes may be acceptable for now but should be explicit.
@@ -242,10 +247,22 @@ Done-files may define review scope, but they are not correctness evidence. Revie
 - `# Raw review prompt NN: <proposed follow-up title>`
 - `## Source review` — path to the paired `REVIEW-NN.md` and one sentence describing the review scope.
 - `## Goal` — one paragraph describing the follow-up milestone to create.
-- `## Findings included` — numbered list of the review findings intentionally carried into this follow-up scope.
+- `## Findings included` — numbered list of the review findings intentionally carried into this follow-up scope, preserving stable source finding IDs/numbers, severities when known, and proof expectations when relevant.
 - `## Findings explicitly excluded` — numbered or bulleted list of reviewed findings intentionally left out, deferred, or treated as unrelated.
 - `## Constraints` — explicit scope fences, assumptions, and boundaries for the next milestone.
 - `## Success criteria` — bulleted, verifiable outcomes expected from the follow-up milestone.
+
+## Review-remediation closure
+
+When a milestone is created from a code review, audit report, `REVIEW-NN.md`, `raw-review-prompt-NN.md`, bug list, or similar finding source, H20 treats it as review-remediation work. Those milestones need a closure ledger and stronger proof than ordinary feature work:
+
+- Stage 1 preserves carried and excluded findings in `TASK.md` instead of compressing them into broad prose.
+- Stage 2 maps each carried finding to concrete proof in `MASTER-PLAN.md`.
+- Stage 3 emits `## Closure targets` in each relevant step and should add a final closure-audit step when a milestone carries multiple critical/major findings or many findings.
+- Stage 4 cannot mark a closure-target step done without `## Closure evidence`.
+- Stage 5 audits closure evidence, test fidelity, and file/commit scope; done-files define scope but never prove correctness.
+
+Acceptable proof depends on risk. Critical and major findings normally require a regression that fails against the pre-fix behavior and passes after the change, or an equivalent real-path check when red/green is not feasible. Pure compile checks, string greps, happy-path mocks, or tests that monkeypatch away the failing layer are not sufficient closure proof unless the done-file explicitly explains why the finding is non-code, unreproducible, or intentionally accepted.
 
 ## Locked milestones
 
@@ -282,7 +299,7 @@ Optional convenience wrappers may append literal control lines after the step pa
 - `AUTOEXEC_MODE=1` — executor capability assessment must use any already-available capabilities without pausing; if a required capability is missing or failing and no safe fallback exists, the executor should write `BLOCKED.md` and stop.
 - `AUTOEXEC_SKIP_HUMAN=1` — human-only verification may be recorded as `⚠ skipped` after the executor performs all automatable setup. Without this explicit marker, human-only verification still pauses for user input even in autoexec mode. This marker is honored only together with `AUTOEXEC_MODE=1`.
 
-Wrapper dry-run and live headers should report the selected agent model and any reasoning / effort setting that the wrapper passes or intentionally leaves to the agent CLI default. This reporting does not change milestone schemas or recovery semantics.
+Wrapper dry-run and live headers should report the selected agent model and any reasoning / effort setting that the wrapper passes or intentionally leaves to the agent CLI default. When a wrapper reaches no pending steps, it may print a recommended `5-review` invocation because done-files are completion state, not independent review clearance. This reporting does not change milestone schemas or recovery semantics.
 
 These overlays do **not** change the `_LOCKED.md` hard stop, done-file recovery rule, partial-run recovery assessment, blocker semantics, or milestone schemas.
 
@@ -311,7 +328,7 @@ These overlays do **not** change the `_LOCKED.md` hard stop, done-file recovery 
    If re-emitting after a blocked execution, pass `BLOCKED.md` explicitly so the emitter can rewrite the tail from the correct recovery point:
    `@H20/3-emit-steps.md @H20/01-my-feature/ @H20/01-my-feature/BLOCKED.md`
    Recommended after success: clear or reset context before stage 4.
-6. For each step, paste `4-execute-step.md` into a coding agent and name the step file. The executor reads repo-local instruction files if present, uses already-available capabilities proactively, adds best-effort smoke tests for any code it produces, verifies, writes the done-file, and commits locally if in a git repo.
+6. For each step, paste `4-execute-step.md` into a coding agent and name the step file. The executor reads repo-local instruction files if present, uses already-available capabilities proactively, adds risk-matched tests for any code it produces, records closure evidence when required, verifies, writes the done-file, and commits locally if in a git repo.
    Shortcut:
    `@H20/4-execute-step.md @H20/01-my-feature/STEP-01--build-api.md`
    Recommended after each successful step: clear or reset context before executing the next step.

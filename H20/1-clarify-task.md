@@ -123,6 +123,13 @@ Use concrete scenario probes when relationships or workflow boundaries are fuzzy
 
 Treat requests to "test", "verify", "walk through", "click through", "check live", or do a "manual visual check" as requests for agent-operated verification by default. Do not offer or recommend a manual visual check, user walkthrough, `approved` gate, or `skip` gate for normal UI/API behavior when objective checks can judge it. Prefer commands, automated browser flows, API calls, screenshots, DOM checks, logs, or equivalent agent-runnable checks. Mark verification human-only only when the raw corpus explicitly asks for human UAT or subjective review, or when no reasonable agent-side tool or fallback can judge the result; record that reason in `TASK.md`.
 
+If the corpus includes a code review, audit report, `REVIEW-NN.md`, `raw-review-prompt-NN.md`, bug list, or similar finding source, treat the task as review-remediation work unless the user explicitly says otherwise. Preserve finding identity instead of compressing findings into broad prose:
+
+- carry each included finding into a `## Finding closure ledger` entry with a stable ID, source, severity if known, required proof type, and status `included`;
+- carry each explicit exclusion/defer/non-goal into the ledger with status `excluded` and the reason;
+- if inclusion is ambiguous, ask which findings are in scope rather than silently choosing;
+- critical and major included findings should default to red-to-green or real-path regression proof unless the source material explicitly says another proof is acceptable.
+
 Print:
 
 ```text
@@ -148,7 +155,7 @@ Stop. Do not invent answers. After receiving replies, if still ambiguous, run on
 
 ## Phase 5 — Writing
 
-Before writing, do a compact self-review of the artifact draft: schema sections present or omitted correctly, no placeholders or contradictions, every requirement testable, success criteria verifiable, and any human-only verification reason explicit. Also run a source-fidelity check: if the raw input corpus contains exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, or security exclusions that affect execution, preserve them in `TASK.md` or explicitly state why they were superseded. Fix the draft; if a material ambiguity remains, ask instead of writing around it.
+Before writing, do a compact self-review of the artifact draft: schema sections present or omitted correctly, no placeholders or contradictions, every requirement testable, success criteria verifiable, and any human-only verification reason explicit. Also run a source-fidelity check: if the raw input corpus contains exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, security exclusions, or review finding IDs that affect execution, preserve them in `TASK.md` or explicitly state why they were superseded. Fix the draft; if a material ambiguity remains, ask instead of writing around it.
 
 1. **Pick NN.** List `./H20/` and find existing `NN-<kebab>/` directories. Choose `max(NN) + 1`, or `01` if none exist. If `max(NN)` is `99`, STOP and report that the milestone namespace is full.
 2. **Derive kebab title** from the agreed task — verbs-and-nouns, no filler (`wordcount-cli`, not `project-1`).
@@ -161,6 +168,7 @@ Before writing, do a compact self-review of the artifact draft: schema sections 
    - `---` separator.
    - Full transcript beneath: Phase 1 judgment, Phase 2 offer + user's choice (if shown), Phase 3 choice cards + decisions (if run), Phase 4 grilling Q&A. Future humans read this to see exactly how the vague idea became concrete from the full source corpus.
 5. **Write** `./H20/NN-<kebab>/TASK.md` conforming to the `TASK.md` schema in `./H20/CONTRACT.md`. Land framework/tech decisions in `## Context`. Populate `## Research notes` **only if Phase 3 ran**. Populate `## Open questions` **only if grilling left gaps you could not close**. When a source is already a detailed plan or spec, do not compress away execution-critical literals. Copy exact command/config/query/path/security lists into the relevant `TASK.md` sections, or record the narrower accepted replacement explicitly.
+   - If this is review-remediation work, include `## Finding closure ledger` after `## Success criteria`. Use stable IDs such as `R01-F001`, source finding numbers, or explicit source labels. Each entry must name `status: included` or `status: excluded`, source, severity when known, proof required for included items, and exclusion reason for excluded items.
 6. End with a compact handoff:
    - milestone directory path;
    - written artifact paths;
@@ -173,7 +181,8 @@ Before writing, do a compact self-review of the artifact draft: schema sections 
 ## Anti-scope-creep rules
 
 - Do not invent features the user did not request.
-- Do not add "best-practice" product requirements (auth, logging, CI, broad test coverage, configurability) unless the user said so. Minimal executor-added smoke tests are implementation safety, not product scope.
+- Do not add "best-practice" product requirements (auth, logging, CI, broad test coverage, configurability) unless the user said so. Executor-added tests are implementation safety, not product scope.
+- Do not drop review findings from review-remediation tasks. If a finding is not in scope, put it in `## Finding closure ledger` as `excluded` with the explicit reason.
 - Do not replace exact source literals with phrases like "from the plan", "as above", or "relevant files" when those literals are needed for later planning or execution. Preserve them or mark the accepted supersession explicitly.
 - If the user's answer to a clarifying question was "I don't know", write it under `## Open questions` in `TASK.md` — do not guess and do not block.
 - If `BLOCKED.md` is part of the corpus, use it to sharpen research and grilling, but do not let it silently expand the task beyond the user's raw prompt.
@@ -212,6 +221,14 @@ Fill this in when writing `./H20/NN-<kebab>/TASK.md`. Omit optional sections whe
 
 - <verifiable check: command, test, or observable behavior>
 - <verifiable check>
+
+## Finding closure ledger
+(omit this section entirely unless the milestone is sourced from a review/report/bug list)
+
+| ID | Source | Severity | Status | Proof required / exclusion reason |
+| --- | --- | --- | --- | --- |
+| R01-F001 | <review path finding 1> | critical | included | red-to-green regression exercising <real path> |
+| R01-F099 | <review path finding 99> | minor | excluded | deferred by user; out of current milestone scope |
 
 ## Research notes
 (omit this section entirely if Phase 3 did not run)

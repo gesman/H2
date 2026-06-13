@@ -69,6 +69,7 @@ Before moving on, print a compact summary:
 - relevant existing project surfaces discovered;
 - relevant terminology, context docs, or ADRs considered;
 - execution-critical source literals preserved or explicitly superseded;
+- any `TASK.md` finding closure ledger entries and which ones are included versus excluded;
 - any blocker evidence included;
 - assumptions you are currently relying on.
 
@@ -133,6 +134,7 @@ If the answer reveals a task-level change, STOP and tell the user to rerun `1-cl
 Draft `MASTER-PLAN.md` privately, then run a compact self-audit before writing:
 
 - Does the strategy satisfy every `TASK.md` requirement and success criterion without shrinking scope?
+- If `TASK.md` has a `## Finding closure ledger`, is every included finding mapped to one or more planned steps and a concrete proof type, and are excluded findings left out with their exclusion reason intact?
 - Are implementation boundaries, data flow, and sequencing rationale explicit enough for a fresh agent to emit steps without guessing?
 - Does terminology match `TASK.md`, project docs, and code evidence, or are conflicts surfaced visibly?
 - Are risk mitigations concrete and tied to verification or step boundaries?
@@ -149,6 +151,8 @@ If any task requirement or success criterion cannot be planned safely from the a
 ## Phase 5 — Write MASTER-PLAN.md
 
 Write `<milestone>/MASTER-PLAN.md` conforming to the `MASTER-PLAN.md` schema in `./H20/CONTRACT.md`.
+
+If `TASK.md` contains `## Finding closure ledger`, `MASTER-PLAN.md` must include `## Finding closure plan` after `## Success coverage`. The table must have columns `Finding ID | Step(s) | Proof required | Notes`. For critical and major included findings, require a red-to-green regression or real-path check by default. If a lower proof level is chosen, explain why the finding is non-code, unreproducible, already objectively covered, or intentionally accepted.
 
 Rules:
 
@@ -218,6 +222,13 @@ Fill this in when writing `<milestone>/MASTER-PLAN.md`. Omit optional sections w
 | Success criterion | Verification approach | Notes |
 | --- | --- | --- |
 | <TASK.md success criterion> | <command/check/flow> | <coverage note> |
+
+## Finding closure plan
+(omit this section entirely unless TASK.md contains a finding closure ledger)
+
+| Finding ID | Step(s) | Proof required | Notes |
+| --- | --- | --- | --- |
+| R01-F001 | STEP-02 | red-to-green regression exercising <real path> | critical; no passthrough monkeypatch of failing layer |
 
 ## Risks and mitigations
 

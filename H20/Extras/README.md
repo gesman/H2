@@ -25,6 +25,7 @@ Notes:
   - `AUTOEXEC_SKIP_HUMAN=1` when `--skiphuman` is used
 - Autoexec still honors H20 recovery semantics. `_LOCKED.md` hard-stops before dry-run or live execution. `BLOCKED.md` stops the loop. Dirty git worktrees stop before the agent is launched. Missing done-file creation after a run is treated as a handoff / stop condition. Suspected partial-run state is assessed by the executor: coherent in-scope partial output may be verified and resumed, while ambiguous or unsafe recovery writes `BLOCKED.md`.
 - Autoexec `--dry-run` prints the resolved milestone, selected model and reasoning / effort settings, and selected pending steps without launching the agent or writing files.
+- When an autoexec live run reaches no pending steps, it prints a quality note and the recommended `5-review` invocation because done-files are completion state, not independent review clearance.
 
 `1-clarify-task-assume-defaults.md` usage:
 
@@ -34,7 +35,7 @@ Notes:
   - `@H20/Extras/1-clarify-task-assume-defaults.md @raw-prompt.txt`
 - do not use a bare path like `H20/Extras/1-clarify-task-assume-defaults.md` and expect the agent to load it; use `@...` or paste the file contents
 - accepted use case: small local changes where conservative defaults are safe
-- refusal cases: broad features, architecture choices, integrations, migrations, or anything that would need real clarification
+- refusal cases: broad features, architecture choices, integrations, migrations, review-remediation sources, bug/audit finding lists, or anything that would need real clarification
 - output: normal milestone artifacts under `./H20/NN-<kebab>/`, including `raw-prompt.txt` and schema-conforming `TASK.md`
 
 `3a-env-checker` usage:

@@ -501,5 +501,7 @@ if [[ -n "$(next_pending_step "$MILESTONE" || true)" ]]; then
     echo "  milestone status: pending steps remain"
 else
     echo "  milestone status: no pending steps remain"
+    echo "  quality note: done-files are completion state, not independent review clearance"
+    echo "  recommended review: @H20/Extras/5-review.md @$MILESTONE"
 fi
 echo "  elapsed seconds: $ELAPSED"

@@ -63,6 +63,7 @@ Proceed only if **all** of the following are true:
 - The request is a small change to an existing codebase or a tightly bounded artifact.
 - The likely implementation does not require choosing a framework, runtime, platform, database, auth model, integration provider, or deployment target.
 - The request does not imply cross-cutting architecture, data-model changes, migrations, credentials, or external service access.
+- The raw input is not a code review, audit report, `REVIEW-NN.md`, `raw-review-prompt-NN.md`, bug list, or other review-remediation source. Those require core `./H20/1-clarify-task.md` so it can preserve a finding closure ledger.
 - The user intent is specific enough that you can express it as a short set of testable requirements without asking clarifying questions.
 - The raw input and any explicitly referenced source files do not use vague, overloaded, or conflicting domain terms in a way that would change the task boundary.
 - Any defaults you need to make are conservative, local, and unlikely to surprise the user.

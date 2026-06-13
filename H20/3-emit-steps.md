@@ -59,12 +59,14 @@ These are rules, not guidance. Follow them.
 3. **Single prerequisite rule.** Each step has at most one prerequisite — the immediately prior done-file. If a step seems to need context from two upstream steps, your options are: (a) merge the upstream steps, or (b) enrich the immediately-prior done-file's `## Gotchas for next step` expectation so the info propagates forward. Never list two prerequisites.
 4. **No parallelism in v2.** Default to a linear chain. If two steps are genuinely independent, you may say so in `ROADMAP.md`'s execution-order note, but still number them sequentially. Independent steps still name the immediately prior done-file in `## Prerequisite`; only `STEP-01` uses `none`.
 5. **No scaffolding-only steps.** Every step must deliver user-visible progress toward the goal. "Set up the project structure" is not a step; fold it into `STEP-01`'s early actions where it pays for itself.
-6. **No test-only steps unless the task asked for TDD or thorough coverage.** Tests are typically part of the step that produces the code they test — and executor best-effort testing will add smoke checks automatically. Separate test steps exist only when success criteria explicitly demand dedicated validation.
+6. **No test-only steps unless the task asked for TDD or thorough coverage.** Tests are typically part of the step that produces the code they test — and executor risk-matched testing will add checks automatically. Separate test steps exist only when success criteria explicitly demand dedicated validation.
+   Review-remediation milestones are the main exception: if `TASK.md` has a finding closure ledger with multiple critical/major findings or many included findings, include a final closure-audit step unless `TASK.md` explicitly excludes it. That audit step should verify closure evidence, run the broad relevant suite, and compare actual changed files against done-file scope; it must still deliver user-visible risk reduction, not generic ceremony.
 7. **Prefer the simplest chain that satisfies the task and master plan.** No speculative abstraction steps, no configurability steps, no future-proofing steps unless `TASK.md` or `MASTER-PLAN.md` explicitly asks for them.
 8. **Every step needs concrete verification.** Prefer checks the executor can run itself: commands, automated flows, API calls, screenshots, DOM checks, logs, or equivalent objective checks. Interpret "manual", "real browser", "visual", "walkthrough", "check live", "approved", and "skip" language as verification intent, not proof that a human must do it. Mark verification human-only only when no reasonable agent-side tool or fallback can judge it. If a step contains human-only verification, state the concrete reason and the unavailable or insufficient automation path.
-9. **Coverage audit before finalizing.** Make a private checklist of every numbered `TASK.md` requirement, every `TASK.md` success criterion, every `MASTER-PLAN.md` step-outline item, every coverage-table row, and every execution-critical source literal preserved by `TASK.md`, `MASTER-PLAN.md`, or same-milestone `raw-prompt.txt` for already-agreed scope. This includes exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, and security exclusions. Each must be covered by at least one step's goal, actions, deliverables, or verification. If anything is uncovered, revise the step set or STOP and ask.
+9. **Coverage audit before finalizing.** Make a private checklist of every numbered `TASK.md` requirement, every `TASK.md` success criterion, every `MASTER-PLAN.md` step-outline item, every coverage-table row, every included item in `TASK.md` `## Finding closure ledger`, every row in `MASTER-PLAN.md` `## Finding closure plan`, and every execution-critical source literal preserved by `TASK.md`, `MASTER-PLAN.md`, or same-milestone `raw-prompt.txt` for already-agreed scope. This includes exact commands, config blocks, env vars, ignore patterns, file/path lists, validation queries, rollback steps, security exclusions, review finding IDs, and proof requirements. Each must be covered by at least one step's goal, closure targets, actions, deliverables, or verification. If anything is uncovered, revise the step set or STOP and ask.
 10. **Goals/verifications must be outcome-shaped.** Deliverables can be file-shaped, but step goals and verification should describe user-visible or system-observable results rather than only file creation.
 11. **Prefer split over merge when execution cost is uncertain.** If you are unsure whether one step will fit comfortably in a fresh coding-agent session, split it into two steps with a clear done-file handoff.
+12. **Closure targets are binding.** If a step closes review findings or bug IDs from a closure ledger, include `## Closure targets` immediately after `## Goal`. Each target must name the ID and proof required. Verification must include the corresponding proof command/check, not only compile, grep, or happy-path smoke.
 
 ---
 
@@ -74,6 +76,7 @@ Before writing files, run a compact self-review of the step set:
 
 - no placeholders or `TBD`;
 - every requirement, success criterion, master-plan outline item, and execution-critical source literal covered or explicitly superseded;
+- every included finding closure ledger item mapped to at least one step's `## Closure targets`;
 - every step has at most one prerequisite;
 - each verification is agent-runnable or explicitly human-only with a reason;
 - no step is only setup, testing, or future work;
@@ -88,6 +91,14 @@ Write two kinds of files into the milestone directory.
 One per step: `<milestone>/STEP-NN--<kebab>.md`, NN `01`..`99`, zero-padded. Each conforms exactly to the `STEP-NN--<kebab>.md` schema in `./H20/CONTRACT.md`. Kebab titles should be verbs-and-nouns (`implement-cli-args`, not generic `phase-1`).
 
 If you are rewriting an existing step tail (with or without `BLOCKED.md`), remove stale `STEP-NN--*.md` files from the rewrite point onward before writing replacements. Never delete `STEP-NN--DONE.md`.
+
+When a step has closure targets, include this section immediately after `## Goal`:
+
+```markdown
+## Closure targets
+
+- `R01-F001` — proof required: red-to-green regression exercising <real path>.
+```
 
 ### ROADMAP.md
 
@@ -111,6 +122,7 @@ After writing `ROADMAP.md` and the step files, end with a compact handoff:
 - Do not invent strategy `MASTER-PLAN.md` does not contain. If the master plan is wrong or incomplete, stop and tell the user to rerun stage 2.
 - Do not treat `raw-prompt.txt` as fresh scope or strategy in stage 3. Use it only to preserve exact literals for requirements and strategy already accepted in `TASK.md` and `MASTER-PLAN.md`; if it exposes missing execution-critical detail, stop and tell the user to rerun stage 2.
 - Do not silently reduce scope. Never introduce `v1`, `placeholder`, `static for now`, `hardcoded for now`, `future enhancement`, or equivalent language unless `TASK.md` explicitly says so.
+- Do not drop, rename, or merge finding IDs from a finding closure ledger. If a finding cannot be assigned to a step, stop and ask for a stage-2 rewrite.
 - Do not write step actions that rely on unstated source memory, such as "use the plan's ignore rules" or "run the validation queries from the source", unless the step itself copies the exact list or names a same-milestone artifact and section the executor is required to read.
 - Do not add speculative steps like `STEP-05--future-enhancements`. Step emission is for what the milestone promises, not what it might want later.
 - Names matter. `STEP-02--add-pytest-coverage.md` is right; `STEP-02--phase-2.md` is wrong.
@@ -135,6 +147,10 @@ Here is a concrete pattern to copy. This is illustrative — do not include it i
 ## Goal
 
 Add a pytest test file with at least 3 cases exercising the `count_words` function and the CLI's stdin fallback path. Tests must run under `pytest` with no additional configuration.
+
+## Closure targets
+
+(Omit this section when no finding or requirement IDs are being closed by the step.)
 
 ## Actions
 

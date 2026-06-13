@@ -89,7 +89,10 @@ Rules:
 - Do not silently review the whole repo. Review only:
   - files named in done-files;
   - tests named there;
+  - files listed in any `## Closure evidence`;
+  - files found by a cheap git/file-scope audit as changed by the reviewed step or milestone, when git metadata is available and the audit can be run without mutation;
   - adjacent files you must read to understand correctness of those outputs.
+- If git metadata is available, compare done-file `## Files changed` entries with the actual files changed by matching step commits or the relevant milestone diff when cheaply identifiable. Do not fail merely because the audit is ambiguous; record omissions or ambiguity in `## Reviewed scope` or findings.
 - If repo-local instruction files exist at the project root (`CLAUDE.md`, `AGENTS.md`, or similarly obvious agent-instruction files under `.claude/` or `.agents/`), read them before inspecting code and follow them.
 - Read any referenced seeded-concern files in full before starting the review.
 
@@ -109,6 +112,7 @@ Perform an implementation-first review of the scoped outputs.
 Treat the reviewed code, schemas, tests, configs, migrations, interfaces, and logic as if they arrived for review with no backstory. At this stage:
 
 - do **not** trust done-file summaries, executor claims, or test names as correctness evidence by themselves;
+- do **not** trust `## Closure evidence` as correctness evidence by itself; audit whether the cited proof actually exercises the changed behavior;
 - back every finding or clearance with inspected artifacts, concrete recorded verification, or fresh read-only checks when available;
 - do **not** justify defects because the task, master plan, or step may have allowed them;
 - do **not** ask whether the implementation merely matched the step;
@@ -122,6 +126,9 @@ Look for concrete issues such as:
 - unsafe migrations or data assumptions;
 - API or interface inconsistencies;
 - missing or weak verification relative to the risk of the change;
+- missing, false, or weak closure evidence for closure-target steps;
+- tests that monkeypatch, stub, or fake away the layer named by the finding they claim to close;
+- critical/major closure targets lacking red-to-green or equivalent real-path proof;
 - correctness gaps between code and tests;
 - bad error handling, edge-case handling, or recovery semantics;
 - contradictory behavior across files produced within the milestone.
@@ -216,6 +223,7 @@ Rules:
 
 - Keep it narrower than `REVIEW-NN.md`.
 - Carry forward only the findings you recommend turning into a fresh milestone.
+- Preserve stable finding numbers/IDs, severities when known, and any proof expectations needed for the next milestone's `## Finding closure ledger`.
 - Explicitly list excluded, deferred, or unrelated findings so the scope boundary is visible.
 - Include seeded concerns in the follow-up prompt only if they survived review as `confirmed` or `inconclusive` and belong in the recommended next milestone.
 - Write it as raw source material suitable for feeding into `./H20/1-clarify-task.md`, not as a replacement for `TASK.md`.
@@ -262,7 +270,7 @@ Fill this in when writing `./H20/Reviews/<milestone>/REVIEW-NN.md`. Omit empty o
 
 ## Review basis
 
-<review date, reviewer / agent label if known, done-files used to derive scope, and files actually inspected>
+<review date, reviewer / agent label if known, done-files used to derive scope, closure evidence audited if present, git/file-scope audit if run, and files actually inspected>
 
 ## Seeded concerns
 
@@ -311,8 +319,8 @@ Fill this in when writing `./H20/Reviews/<milestone>/raw-review-prompt-NN.md`.
 
 ## Findings included
 
-1. <finding intentionally carried forward>
-2. <finding intentionally carried forward>
+1. `<stable finding ID>` (<severity>) <finding intentionally carried forward; include proof expectation when relevant>
+2. `<stable finding ID>` (<severity>) <finding intentionally carried forward; include proof expectation when relevant>
 
 ## Findings explicitly excluded
 
